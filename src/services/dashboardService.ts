@@ -13,9 +13,6 @@ export interface DashboardData {
     status: string;
     planName?: string;
   } | null;
-  attendance: {
-    totalDays: number;
-  };
   latestAnnouncement: {
     id: string;
     title: string;

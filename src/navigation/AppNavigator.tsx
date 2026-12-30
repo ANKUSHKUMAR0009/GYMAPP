@@ -9,7 +9,6 @@ import WelcomeScreen from '../screens/WelcomeScreen';
 import UserLoginScreen from '../screens/UserLoginScreen';
 import UserRegistrationScreen from '../screens/UserRegistrationScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
-import ApprovalScreen from '../screens/ApprovalScreen';
 import UserDashboardScreen from '../screens/UserDashboardScreen';
 
 // Membership screens
@@ -20,9 +19,6 @@ import PaymentScreen from '../screens/membership/PaymentScreen';
 
 // Payment History screen
 import PaymentHistoryScreen from '../screens/PaymentHistoryScreen';
-
-// Existing Attendance screen
-import AttendanceScreen from '../screens/attendence/AttendenceScreen';
 
 // Trainers and Reviews screens
 import TrainersScreen from '../screens/TrainersScreen';
@@ -42,10 +38,14 @@ import UploadProfileImageScreen from '../screens/profile/UploadProfileImageScree
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const AppNavigator = () => {
+type AppNavigatorProps = {
+  initialRoute: 'Welcome' | 'UserDashboard';
+};
+
+const AppNavigator = ({initialRoute}: AppNavigatorProps) => {
   return (
     <Stack.Navigator
-      initialRouteName="Welcome"
+      initialRouteName={initialRoute}
       screenOptions={{
         headerShown: false,
         contentStyle: {backgroundColor: '#111813'},
@@ -62,7 +62,6 @@ const AppNavigator = () => {
         name="ForgotPassword"
         component={ForgotPasswordScreen}
       />
-      <Stack.Screen name="ApprovalScreen" component={ApprovalScreen} />
 
       {/* User dashboard */}
       <Stack.Screen
@@ -87,9 +86,6 @@ const AppNavigator = () => {
         name="PaymentHistory"
         component={PaymentHistoryScreen}
       />
-
-      {/* Existing Attendance */}
-      <Stack.Screen name="Attendance" component={AttendanceScreen} />
 
       {/* Trainers and Reviews */}
       <Stack.Screen name="Trainers" component={TrainersScreen} />

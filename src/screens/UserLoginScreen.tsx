@@ -60,6 +60,10 @@ function UserLoginScreen({navigation}: Props) {
   };
 
   const handleLogin = async () => {
+    if (loading) {
+      return;
+    }
+
     if (!email.trim() || !password.trim()) {
       showCustomAlert(
         'warning',
@@ -116,18 +120,15 @@ function UserLoginScreen({navigation}: Props) {
         return;
       }
 
-      // Save the access token before navigating to the dashboard.
       await saveAccessToken(accessToken);
 
-      showCustomAlert(
-        'success',
-        'Login Successful!',
-        data.message || 'Welcome back to Fitness Club!',
-        'Continue',
-        () => navigation.replace('UserDashboard'),
-      );
-    } 
-     catch (error: any) {
+      // Clear previous screens and make Dashboard the root screen.
+      navigation.reset({
+        index: 0,
+        routes: [{name: 'UserDashboard'}],
+      });
+
+    } catch (error: any) {
       console.log('LOGIN ERROR DETAILS:', error);
       console.log('LOGIN ERROR MESSAGE:', error?.message);
 
@@ -139,7 +140,6 @@ function UserLoginScreen({navigation}: Props) {
     } finally {
       setLoading(false);
     }
-
   };
 
   return (
@@ -172,12 +172,17 @@ function UserLoginScreen({navigation}: Props) {
           autoCorrect={false}
           value={email}
           onChangeText={setEmail}
+          editable={!loading}
           returnKeyType="next"
           onSubmitEditing={() => passwordInputRef.current?.focus()}
           blurOnSubmit={false}
         />
 
-        <View style={styles.passwordContainer}>
+        <View
+          style={[
+            styles.passwordContainer,
+            loading && styles.disabledInput,
+          ]}>
           <TextInput
             ref={passwordInputRef}
             style={styles.passwordInput}
@@ -186,6 +191,7 @@ function UserLoginScreen({navigation}: Props) {
             secureTextEntry={!showPassword}
             value={password}
             onChangeText={setPassword}
+            editable={!loading}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="done"
@@ -195,7 +201,8 @@ function UserLoginScreen({navigation}: Props) {
           <TouchableOpacity
             style={styles.eyeButton}
             onPress={() => setShowPassword(!showPassword)}
-            activeOpacity={0.7}>
+            activeOpacity={0.7}
+            disabled={loading}>
             {showPassword ? (
               <EyeOff size={22} color="#B7F34B" />
             ) : (
@@ -205,7 +212,8 @@ function UserLoginScreen({navigation}: Props) {
         </View>
 
         <TouchableOpacity
-          onPress={() => navigation.navigate('ForgotPassword')}>
+          onPress={() => navigation.navigate('ForgotPassword')}
+          disabled={loading}>
           <Text style={styles.forgotText}>Forgot Password?</Text>
         </TouchableOpacity>
 
@@ -224,7 +232,8 @@ function UserLoginScreen({navigation}: Props) {
           </Text>
 
           <TouchableOpacity
-            onPress={() => navigation.navigate('UserRegistration')}>
+            onPress={() => navigation.navigate('UserRegistration')}
+            disabled={loading}>
             <Text style={styles.registerText}>Register Here</Text>
           </TouchableOpacity>
         </View>
@@ -295,6 +304,9 @@ const styles = StyleSheet.create({
     borderColor: '#43533D',
     borderRadius: 10,
     marginBottom: 15,
+  },
+  disabledInput: {
+    opacity: 0.7,
   },
   passwordInput: {
     flex: 1,
