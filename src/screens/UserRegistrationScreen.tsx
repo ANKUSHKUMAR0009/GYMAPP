@@ -15,6 +15,7 @@ import {Eye, EyeOff} from 'lucide-react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../types/navigationTypes';
 import CustomAlert from '../components/CustomAlert';
+import {saveAccessToken} from '../services/authStorage';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -63,6 +64,10 @@ function UserRegistrationScreen({navigation}: Props) {
   };
 
   const handleRegister = async () => {
+    if (loading) {
+      return;
+    }
+
     if (
       !firstName.trim() ||
       !lastName.trim() ||
@@ -79,7 +84,6 @@ function UserRegistrationScreen({navigation}: Props) {
       return;
     }
 
-    // Validate email
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       showCustomAlert(
         'warning',
@@ -89,7 +93,6 @@ function UserRegistrationScreen({navigation}: Props) {
       return;
     }
 
-    // Validate mobile number
     if (!/^\d{10}$/.test(mobile.trim())) {
       showCustomAlert(
         'warning',
@@ -99,7 +102,6 @@ function UserRegistrationScreen({navigation}: Props) {
       return;
     }
 
-    // Validate password
     if (password.length < 6) {
       showCustomAlert(
         'warning',
@@ -109,7 +111,6 @@ function UserRegistrationScreen({navigation}: Props) {
       return;
     }
 
-    // Validate confirm password
     if (password !== confirmPassword) {
       showCustomAlert(
         'warning',
@@ -158,18 +159,33 @@ function UserRegistrationScreen({navigation}: Props) {
         return;
       }
 
-      showCustomAlert(
-        'success',
-        'Registration Successful!',
-        data.message || 'Your account has been created successfully.',
-        'Continue',
-        () => navigation.replace('UserDashboard'),
-      );
+      // Get the access token returned by the registration API.
+      const accessToken = data?.data?.accessToken;
+
+      if (!accessToken || typeof accessToken !== 'string') {
+        showCustomAlert(
+          'error',
+          'Registration Error',
+          'Your account was created, but the server did not provide a valid login token. Please try logging in.',
+        );
+        return;
+      }
+
+      // Save the token before opening the Dashboard.
+      await saveAccessToken(accessToken);
+
+      // Clear previous screens and make Dashboard the root screen.
+      navigation.reset({
+        index: 0,
+        routes: [{name: 'UserDashboard'}],
+      });
     } catch (error) {
+      console.log('Registration error:', error);
+
       showCustomAlert(
         'error',
         'Connection Error',
-        'Could not connect to the server. Please check your internet connection and try again.',
+        'Could not complete registration or save your login session. Please try again.',
       );
     } finally {
       setLoading(false);
@@ -205,6 +221,7 @@ function UserRegistrationScreen({navigation}: Props) {
           placeholderTextColor="#A6B09F"
           value={firstName}
           onChangeText={setFirstName}
+          editable={!loading}
           autoCapitalize="words"
           autoCorrect={false}
           returnKeyType="next"
@@ -216,6 +233,7 @@ function UserRegistrationScreen({navigation}: Props) {
           placeholderTextColor="#A6B09F"
           value={lastName}
           onChangeText={setLastName}
+          editable={!loading}
           autoCapitalize="words"
           autoCorrect={false}
           returnKeyType="next"
@@ -227,6 +245,7 @@ function UserRegistrationScreen({navigation}: Props) {
           placeholderTextColor="#A6B09F"
           value={email}
           onChangeText={setEmail}
+          editable={!loading}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -239,19 +258,25 @@ function UserRegistrationScreen({navigation}: Props) {
           placeholderTextColor="#A6B09F"
           value={mobile}
           onChangeText={setMobile}
+          editable={!loading}
           keyboardType="phone-pad"
           maxLength={10}
           returnKeyType="next"
         />
 
         {/* Password field */}
-        <View style={styles.passwordContainer}>
+        <View
+          style={[
+            styles.passwordContainer,
+            loading && styles.disabledInput,
+          ]}>
           <TextInput
             style={styles.passwordInput}
             placeholder="Password"
             placeholderTextColor="#A6B09F"
             value={password}
             onChangeText={setPassword}
+            editable={!loading}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             autoCorrect={false}
@@ -261,7 +286,8 @@ function UserRegistrationScreen({navigation}: Props) {
           <TouchableOpacity
             style={styles.eyeButton}
             onPress={() => setShowPassword(!showPassword)}
-            activeOpacity={0.7}>
+            activeOpacity={0.7}
+            disabled={loading}>
             {showPassword ? (
               <EyeOff size={22} color="#B7F34B" />
             ) : (
@@ -271,13 +297,18 @@ function UserRegistrationScreen({navigation}: Props) {
         </View>
 
         {/* Confirm Password field */}
-        <View style={styles.passwordContainer}>
+        <View
+          style={[
+            styles.passwordContainer,
+            loading && styles.disabledInput,
+          ]}>
           <TextInput
             style={styles.passwordInput}
             placeholder="Confirm Password"
             placeholderTextColor="#A6B09F"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
+            editable={!loading}
             secureTextEntry={!showConfirmPassword}
             autoCapitalize="none"
             autoCorrect={false}
@@ -290,7 +321,8 @@ function UserRegistrationScreen({navigation}: Props) {
             onPress={() =>
               setShowConfirmPassword(!showConfirmPassword)
             }
-            activeOpacity={0.7}>
+            activeOpacity={0.7}
+            disabled={loading}>
             {showConfirmPassword ? (
               <EyeOff size={22} color="#B7F34B" />
             ) : (
@@ -317,7 +349,8 @@ function UserRegistrationScreen({navigation}: Props) {
           </Text>
 
           <TouchableOpacity
-            onPress={() => navigation.navigate('UserLogin')}>
+            onPress={() => navigation.navigate('UserLogin')}
+            disabled={loading}>
             <Text style={styles.loginText}>Login</Text>
           </TouchableOpacity>
         </View>
@@ -391,6 +424,9 @@ const styles = StyleSheet.create({
     borderColor: '#43533D',
     borderRadius: 10,
     marginBottom: 13,
+  },
+  disabledInput: {
+    opacity: 0.7,
   },
   passwordInput: {
     flex: 1,

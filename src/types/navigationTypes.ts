@@ -5,13 +5,7 @@ export type RootStackParamList = {
   UserRegistration: undefined;
   ForgotPassword: undefined;
 
-  ApprovalScreen: {
-    status: 'pending' | 'inactive';
-    userId: string;
-  };
-
   UserDashboard: undefined;
-
   // Membership
   Membership: undefined;
   CurrentMembership: undefined;
@@ -27,8 +21,6 @@ export type RootStackParamList = {
   // Payment History
   PaymentHistory: undefined;
 
-  // Existing Attendance
-  Attendance: undefined;
 
   // Trainers and Reviews
   Trainers: undefined;
